@@ -18,10 +18,22 @@
     allow_reboot: false
     needrestart_manage: false      # PVE ships its own needrestart policy; leave it
 
+# Proxmox kernels don't set /var/run/reboot-required, so also compare the running
+# kernel with the newest installed one (same check reboot-hosts.yml uses).
+- name: "{{ pve_node_name }} - check for a newer kernel than the running one"
+  ansible.builtin.include_role:
+    name: pve_node_reboot
+    tasks_from: kernel_state
+
+- name: "{{ pve_node_name }} - count a stale kernel as needing a reboot"
+  ansible.builtin.set_fact:
+    reboot_required: "{{ (reboot_required | default(false) | bool) or (kernel_stale | bool) }}"
+
 - name: "{{ pve_node_name }} - note if a reboot is now required"
   ansible.builtin.debug:
     msg: >-
       {{ pve_node_name }} needs a reboot
-      ({{ 'reboot-required flag set' if reboot_required | default(false) else 'kernel updated' }}).
+      ({{ ('kernel ' ~ kernel_newest ~ ' installed, ' ~ kernel_running ~ ' running')
+          if kernel_stale | bool else 'reboot-required flag set' }}).
       Run reboot-hosts.yml when you can watch it.
-  when: reboot_required | default(false) | bool
+  when: reboot_required | bool
