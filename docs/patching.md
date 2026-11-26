@@ -52,6 +52,9 @@ Monthly, `serial: 1` (one node at a time), `any_errors_fatal`. Per node it does
 
 * **No reboot.** If the upgrade pulls a new kernel or sets `/var/run/reboot-required`,
   the run *reports* it - `PVE host patch - 1 node(s) need a reboot` - and stops there.
+  Proxmox kernel packages don't create `/var/run/reboot-required`, so a new kernel is
+  spotted by comparing `uname -r` with the newest `/boot/vmlinuz-*`, the same check
+  `reboot-hosts.yml` uses to decide (`roles/pve_node_reboot/tasks/kernel_state.yml`).
 * **No HA drain.** Installing packages on a running node doesn't disturb its guests, and
   draining every guest to the other node and back just to run `apt` is both disruptive
   and self-defeating: the control container is itself an HA guest, so "evacuate this
