@@ -1,0 +1,31 @@
+---
+# Is the running kernel older than the newest one installed?
+#
+# Proxmox kernel packages don't create /var/run/reboot-required, so a node that
+# has just been given a new kernel looks "current" by that flag alone. Comparing
+# `uname -r` with the newest /boot/vmlinuz-* catches it. Shared by this role
+# (decide whether to reboot) and pve_node_patch (report that a reboot is due):
+#
+#   - ansible.builtin.include_role:
+#       name: pve_node_reboot
+#       tasks_from: kernel_state
+#
+# Sets: kernel_running, kernel_newest (str), kernel_stale (bool).
+# Read-only, so it also runs under --check.
+
+- name: "{{ pve_node_name | default(inventory_hostname) }} - compare running kernel with newest installed"
+  ansible.builtin.shell:
+    cmd: |
+      set -e
+      running=$(uname -r)
+      newest=$(ls -1 {{ pve_kernel_dir }}/vmlinuz-* | sed 's#.*/vmlinuz-##' | sort -V | tail -1)
+      echo "$running $newest"
+  register: _kernel_state
+  changed_when: false
+  check_mode: false
+
+- name: "{{ pve_node_name | default(inventory_hostname) }} - record kernel state"
+  ansible.builtin.set_fact:
+    kernel_running: "{{ _kernel_state.stdout.split()[0] }}"
+    kernel_newest: "{{ _kernel_state.stdout.split()[1] }}"
+    kernel_stale: "{{ _kernel_state.stdout.split()[0] != _kernel_state.stdout.split()[1] }}"

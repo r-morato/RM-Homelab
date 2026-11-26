@@ -34,21 +34,14 @@
   register: _reboot_file
 
 - name: "{{ pve_node_name }} - compare running kernel with newest installed"
-  ansible.builtin.shell:
-    cmd: |
-      set -e
-      running=$(uname -r)
-      newest=$(ls -1 /boot/vmlinuz-* | sed 's#.*/vmlinuz-##' | sort -V | tail -1)
-      [ "$running" = "$newest" ] && echo current || echo stale
-  register: _kernel_state
-  changed_when: false
+  ansible.builtin.include_tasks: kernel_state.yml
 
 - name: "{{ pve_node_name }} - decide whether to reboot"
   ansible.builtin.set_fact:
     _do_reboot: >-
       {{ (not (reboot_only_if_required | bool))
          or _reboot_file.stat.exists
-         or (_kernel_state.stdout | trim == 'stale') }}
+         or (kernel_stale | bool) }}
 
 - name: "{{ pve_node_name }} - skip (no reboot needed)"
   ansible.builtin.debug:
