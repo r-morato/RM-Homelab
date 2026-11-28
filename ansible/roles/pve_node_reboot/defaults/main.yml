@@ -12,6 +12,9 @@ ha_return_delay: 10
 # Safety: only reboot a node that actually needs it unless forced.
 reboot_only_if_required: true
 
+# Where installed kernels live (vmlinuz-<version>); see tasks/kernel_state.yml.
+pve_kernel_dir: /boot
+
 # The Ansible/Semaphore control node. This playbook runs *inside* it, so it must
 # never reboot (or drain) the node currently hosting it - that kills the run.
 control_node_vmid: 109
